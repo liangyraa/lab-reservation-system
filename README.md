@@ -219,7 +219,8 @@ AI_API_KEY=sk-xxxx
 AI_MODEL=deepseek-chat
 ```
 
-不配置时 `/api/ai/health` 返回 `llmAvailable=false`，走本地规则检索，行为完全一致。
+不配置时 `/api/ai/health` 返回 `llmConfigured=false`，走本地规则检索，行为完全一致；
+配置了但调用失败（超时、401、余额不足）时，回答前缀会提示「大模型暂时不可用，已降级为规则库检索」。
 
 ---
 

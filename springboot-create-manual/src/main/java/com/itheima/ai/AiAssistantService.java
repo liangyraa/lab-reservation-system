@@ -108,7 +108,7 @@ public class AiAssistantService {
 
     public Map<String, Object> health() {
         return Map.of(
-                "llmAvailable", llmClient.available(),
+                "llmConfigured", llmClient.available(),
                 "knowledgeChunks", knowledgeBase.size(),
                 "model", llmClient.available() ? properties.getModel() : "本地规则检索");
     }
@@ -291,7 +291,11 @@ public class AiAssistantService {
             response.setUsedLlm(true);
             return;
         }
-        response.setAnswer("（未配置大模型，以下是规则库检索到的原文）\n" + hits.get(0).document().text());
+        // 区分「没配大模型」与「配了但调用失败」，避免给出误导性的降级提示
+        String prefix = llmClient.available()
+                ? "（大模型暂时不可用，已降级为规则库检索）"
+                : "（未配置大模型，以下是规则库检索到的原文）";
+        response.setAnswer(prefix + "\n" + hits.get(0).document().text());
     }
 
     private void handleFallback(String message, AiChatResponse response) {

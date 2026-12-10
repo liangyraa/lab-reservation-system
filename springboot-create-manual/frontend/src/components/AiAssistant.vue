@@ -162,12 +162,27 @@ async function send(text, confirm = false) {
       pendingMessage: message
     })
   } catch (error) {
-    messages.value.push({
-      role: 'assistant',
-      text: '调用失败：' + (error.response?.data?.message || error.message),
-      sources: [],
-      action: null
-    })
+    const status = error.response?.status
+    if (status === 401) {
+      // 令牌缺失或过期：清掉本地 token 并回登录页，而不是抛出原始 axios 文案
+      localStorage.removeItem('token')
+      messages.value.push({
+        role: 'assistant',
+        text: '登录状态已失效，正在返回登录页，请重新登录后再试。',
+        sources: [],
+        action: null
+      })
+      setTimeout(() => {
+        window.location.href = '/'
+      }, 1200)
+    } else {
+      messages.value.push({
+        role: 'assistant',
+        text: '调用失败：' + (error.response?.data?.message || error.message),
+        sources: [],
+        action: null
+      })
+    }
   } finally {
     sending.value = false
     scrollToBottom()

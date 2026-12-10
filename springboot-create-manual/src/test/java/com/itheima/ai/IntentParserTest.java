@@ -87,6 +87,15 @@ class IntentParserTest {
     }
 
     @Test
+    @DisplayName("实验室编号紧挨中文数字时，时长不能被吞成半小时")
+    void durationAfterLabCode() {
+        ParsedIntent intent = parser.parse("明天下午三点约B202一个半小时");
+
+        assertEquals(LocalTime.of(15, 0), intent.getStartTime());
+        assertEquals(90, intent.getDurationMinutes(), "「一个半小时」应为 90 分钟");
+    }
+
+    @Test
     @DisplayName("半小时")
     void parsesHalfHour() {
         assertEquals(30, parser.parse("明天上午九点约实验室半小时").getDurationMinutes());

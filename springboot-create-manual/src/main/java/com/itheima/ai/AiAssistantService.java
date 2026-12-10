@@ -272,6 +272,14 @@ public class AiAssistantService {
     private void handleQuestion(String message, AiChatResponse response) {
         List<Bm25Index.Hit> hits = knowledgeBase.search(message, properties.getTopK());
         if (hits.isEmpty()) {
+            // 规则库没召回：有大模型就让它按约束回答（资料为空，它会说明并建议找管理员），
+            // 没有就直说没找到——两种情况都不编造。
+            Optional<String> generated = llmClient.chat(SYSTEM_PROMPT, "参考资料为空。问题：" + message);
+            if (generated.isPresent()) {
+                response.setAnswer(generated.get());
+                response.setUsedLlm(true);
+                return;
+            }
             response.setAnswer("这个问题在实验室规则库里没找到对应内容，建议直接联系实验室管理员确认。");
             return;
         }

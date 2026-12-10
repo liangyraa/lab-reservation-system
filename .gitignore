@@ -8,6 +8,10 @@ node_modules/
 springboot-create-manual/frontend/node_modules/
 lab-reservation-miniprogram/node_modules/
 
+# ---------- 前端构建产物 ----------
+dist/
+springboot-create-manual/frontend/dist/
+
 # ---------- IDE ----------
 .idea/
 *.iml

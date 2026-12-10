@@ -20,6 +20,7 @@
 - **文档导出**：Apache POI（Excel 台账）、iText 7（PDF 审批单，含中文宋体与嵌图）
 - **二维码**：ZXing（生成 / 解析）
 - **批量导入**：EasyExcel
+- **AI 助手**：规则式中文意图解析 + BM25 检索；可选接入 OpenAI 兼容大模型（DeepSeek / 通义 / Kimi），未配置时自动降级
 - **测试**：JUnit 5 + Spring Boot Test（含并发场景集成测试）
 - **部署**：Docker 多阶段构建 + Docker Compose
 
@@ -169,6 +170,57 @@ npm install && npm run dev
 - JWT 拦截器：解析 `Authorization: Bearer <token>`，向 `request` 注入 `userId / username / role`；
 - IP 白名单拦截器：支持单 IP、CIDR 网段、起止 IP 区间三种写法，用于限制仅校内网可访问。
 
+### 7. 实验室智能助手（大模型可选接入）
+
+一句话完成「找实验室 → 核对时段 → 提交预约」，或直接问规则，例如：
+
+```
+明天下午两点约 B201 两小时
+晚上七点半 B202 有没有空
+签到能提前多久扫码
+```
+
+处理链路：
+
+```
+用户输入
+  ├─ IntentParser（规则式）：中文日期/时间/时长 → 结构化意图
+  │     今天/明天/后天/周X、14:00-16:00、下午两点半、一个半小时
+  ├─ 预约/查空：实验室模糊匹配 + 开放时间与午间闭馆校验
+  │     + 时段冲突校验（复用 LabReservationService，与审批共用同一套规则）
+  └─ 知识问答：BM25 召回规则片段
+        ├─ 配了大模型 → 以召回片段为上下文生成答案（禁止编造）
+        └─ 没配大模型 → 直接返回检索原文，功能照样可用
+```
+
+**为什么这样设计**（面试可讲）：
+
+1. **大模型是增强项而非依赖**：`LlmClient` 任何异常都返回 `Optional.empty()`，
+   上层降级到本地检索，答辩现场断网也能演示；
+2. **不让模型碰业务判断**：能不能约由 `checkLabAvailable`（数据库 + 行锁那套）决定，
+   模型只负责"把话说顺"，避免它在时段冲突上幻觉；
+3. **不自动建单**：解析出可预约后返回 `CONFIRM_BOOKING` 动作，用户确认才 `confirm=true` 提交，
+   避免一句闲聊就产生一条预约；
+4. **中文切词用 bigram**：不引入分词器，「预约需要提前多久」切成
+   预约/约需/需要/要提/提前/前多/多久，短文本召回够用，冷启动零成本。
+
+接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/ai/chat` | 对话；`{message, confirm}` |
+| GET | `/api/ai/health` | 是否接入大模型、知识库片段数 |
+
+接入大模型（可选，三个环境变量）：
+
+```bash
+AI_BASE_URL=https://api.deepseek.com/v1
+AI_API_KEY=sk-xxxx
+AI_MODEL=deepseek-chat
+```
+
+不配置时 `/api/ai/health` 返回 `llmAvailable=false`，走本地规则检索，行为完全一致。
+
 ---
 
 ## 六、测试
@@ -189,6 +241,15 @@ mvn test
 | `repeatedApprovalIsIdempotent` | 重复审批同一申请不重复改状态 |
 | `overlapBoundaryRules` | 首尾相接不算冲突、任何交叠都算冲突 |
 | `submitRejectsApprovedOverlap` | 提交时时段已被批准则直接拒绝 |
+
+AI 模块为纯单元测试（不启动 Spring、不连数据库）：
+
+| 用例 | 验证点 |
+| --- | --- |
+| `IntentParserTest`（9 例） | 「明天下午两点」「周三两点」「一个半小时」「晚上七点半」等中文表达解析；未出现「约」字的隐式预约也能识别 |
+| `Bm25IndexTest`（5 例） | 问「提前多久」命中预约规则、问「签到」命中签到规则；中文二元组 + 英文数字切词 |
+
+合计 17 个用例：`mvn test` 全绿。
 
 ---
 

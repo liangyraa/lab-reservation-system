@@ -1,0 +1,92 @@
+{
+	"pages": [
+		{
+			"path": "pages/login/login",
+			"style": {
+				"navigationBarTitleText": "登录",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/student/reserve",
+			"style": {
+				"navigationBarTitleText": "实验室资源查看与预约",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/student/my-reservations",
+			"style": {
+				"navigationBarTitleText": "我的预约记录",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/student/my-homework",
+			"style": {
+				"navigationBarTitleText": "我的作业",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/teacher/reserve",
+			"style": {
+				"navigationBarTitleText": "实验室资源查看与预约",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/teacher/my-reservations",
+			"style": {
+				"navigationBarTitleText": "我的预约记录",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/admin/approval",
+			"style": {
+				"navigationBarTitleText": "预约审批",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/admin/approved",
+			"style": {
+				"navigationBarTitleText": "已审批记录"
+			}
+		},
+		{
+			"path": "pages/profile/profile",
+			"style": {
+				"navigationBarTitleText": "个人信息",
+				"navigationBarBackgroundColor": "#1e90ff",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/common/pdf-preview",
+			"style": {
+				"navigationBarTitleText": "审批单预览"
+			}
+		},
+		{
+			"path": "pages/scan-admin/scan",
+			"style": {
+				"navigationBarTitleText": "扫码验证",
+				"navigationStyle": "default"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "实验室预约",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	}
+}

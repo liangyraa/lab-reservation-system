@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 测试库独立于业务库，createDatabaseIfNotExist 会自动建库，不影响 lab_reservation_db 中的数据
+    url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/lab_reservation_test?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${TEST_DB_USERNAME:root}
+    password: ${TEST_DB_PASSWORD:123456}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      continue-on-error: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 测试时关闭 SQL 打印，保持日志干净
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl

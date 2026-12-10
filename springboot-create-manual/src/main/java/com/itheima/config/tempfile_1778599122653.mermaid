@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant U as 用户
+    participant F as 前端
+    participant C as AuthController
+    participant S as AuthService
+    participant DB as 数据库
+    participant J as JwtUtils
+
+    U->>F: 输入账号密码
+    F->>F: 格式校验
+    F->>C: POST /api/auth/login
+    C->>S: login(username, password)
+    S->>DB: 依次查询 student/teacher/admin 表
+    DB-->>S: 返回用户信息
+    alt 验证通过
+        S->>J: 生成 JWT Token
+        J-->>S: 返回 Token
+        S-->>C: 返回 LoginV

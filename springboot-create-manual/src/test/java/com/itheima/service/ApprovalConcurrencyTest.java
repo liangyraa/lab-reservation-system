@@ -148,6 +148,59 @@ class ApprovalConcurrencyTest {
         assertTrue(ex.getMessage().contains("已被预约"), "提示语应说明时段已被占用，实际：" + ex.getMessage());
     }
 
+    @Test
+    @DisplayName("学生取消与管理员审批同时发生，只能有一方生效")
+    void concurrentCancelAndApproveOnlyOneWins() throws Exception {
+        Long id = insertReservation(LocalTime.of(9, 0), LocalTime.of(11, 0), "PENDING", 1L);
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch startGate = new CountDownLatch(1);
+        AtomicInteger wins = new AtomicInteger();
+        AtomicInteger losses = new AtomicInteger();
+
+        Future<?> cancelTask = pool.submit(() -> {
+            startGate.await();
+            try {
+                if (reservationService.cancelReservation(id, 1L)) {
+                    wins.incrementAndGet();
+                } else {
+                    losses.incrementAndGet();
+                }
+            } catch (IllegalStateException e) {
+                losses.incrementAndGet();
+            }
+            return null;
+        });
+
+        Future<?> approveTask = pool.submit(() -> {
+            startGate.await();
+            try {
+                if (reservationService.reviewReservation(id, APPROVER_ID, 1, null)) {
+                    wins.incrementAndGet();
+                } else {
+                    losses.incrementAndGet();
+                }
+            } catch (IllegalStateException e) {
+                losses.incrementAndGet();
+            }
+            return null;
+        });
+
+        startGate.countDown();
+        cancelTask.get(20, TimeUnit.SECONDS);
+        approveTask.get(20, TimeUnit.SECONDS);
+        pool.shutdown();
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT status FROM lab_reservation WHERE id = ?", String.class, id);
+
+        assertEquals(1, wins.get(), "取消与审批只能有一方成功，实际成功：" + wins.get());
+        assertEquals(1, losses.get(), "另一方应当失败");
+        assertTrue("CANCELLED".equals(status) || "APPROVED".equals(status),
+                "最终状态必须是取消或通过之一，实际：" + status);
+        assertFalse("PENDING".equals(status), "不能停留在待审批，说明有一方没生效");
+    }
+
     /** 直接用 JDBC 造数据，避免被测逻辑自己先生成"合法"记录，干扰对被测行为的判断 */
     private Long insertReservation(LocalTime start, LocalTime end, String status, Long userId) {
         jdbcTemplate.update(

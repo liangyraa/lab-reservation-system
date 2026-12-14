@@ -490,25 +490,11 @@ public class LabReservationController {
         try {
             Object userIdObj = request.getAttribute("userId");
             Long userId = userIdObj instanceof Number ? ((Number) userIdObj).longValue() : null;
-            String role = (String) request.getAttribute("role");
-            
-            LabReservation reservation = reservationService.getById(id);
-            if (reservation == null) {
-                return Result.error("预约记录不存在");
-            }
-            
-            if (!"PENDING".equals(reservation.getStatus())) {
-                return Result.error("只能取消待审批的预约");
-            }
-            
-            if (userId == null || !userId.equals(reservation.getUserId())) {
-                return Result.error("无权操作此预约");
-            }
-            
-            reservation.setStatus("CANCELLED");
-            reservation.setUpdateTime(java.time.LocalDateTime.now());
-            boolean success = reservationService.updateById(reservation);
-            return Result.success(success);
+
+            boolean success = reservationService.cancelReservation(id, userId);
+            return success ? Result.success(true) : Result.error("该预约已被处理，无法取消");
+        } catch (IllegalStateException e) {
+            return Result.error(e.getMessage());
         } catch (Exception e) {
             return Result.error("取消失败：" + e.getMessage());
         }

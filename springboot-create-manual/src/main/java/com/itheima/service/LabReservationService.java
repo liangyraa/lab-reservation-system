@@ -176,6 +176,42 @@ public class LabReservationService extends ServiceImpl<LabReservationMapper, Lab
     }
 
     /**
+     * 取消预约（仅限本人的待审批预约）。
+     *
+     * <p>为什么要有这个方法：原实现把「判断状态 → 改状态」写在 Controller 里，
+     * 既没有事务也没有条件更新，学生点取消与管理员点通过同时发生时，
+     * 两条 UPDATE 互相覆盖，可能出现「已取消的预约被改成已通过」。</p>
+     *
+     * <p>这里统一收进 Service 并改为条件更新：
+     * {@code WHERE id=? AND status='PENDING'}，与审批路径争抢同一条记录时，
+     * 只有先到的那个能改动，后到的影响 0 行、返回 false，不会覆盖对方的结果。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean cancelReservation(Long reservationId, Long userId) {
+        LabReservation reservation = this.getById(reservationId);
+        if (reservation == null) {
+            throw new IllegalStateException("预约记录不存在");
+        }
+        if (userId == null || !userId.equals(reservation.getUserId())) {
+            throw new IllegalStateException("无权操作此预约");
+        }
+        if (!STATUS_PENDING.equals(reservation.getStatus())) {
+            throw new IllegalStateException("只能取消待审批的预约");
+        }
+
+        // 与审批路径保持同一加锁顺序：先锁实验室行，再改预约行。
+        // 否则审批持 lab 锁等预约行、取消持预约行等 lab 锁，会形成循环等待 → 死锁。
+        labService.lockById(reservation.getLabId());
+
+        LambdaUpdateWrapper<LabReservation> update = new LambdaUpdateWrapper<>();
+        update.eq(LabReservation::getId, reservationId)
+                .eq(LabReservation::getStatus, STATUS_PENDING)
+                .set(LabReservation::getStatus, STATUS_CANCELLED)
+                .set(LabReservation::getUpdateTime, LocalDateTime.now());
+        return this.update(null, update);
+    }
+
+    /**
      * 判断某实验室在指定日期的指定时段是否可预约。
      *
      * <p>数据库层的区间重叠判定：{@code 已有开始 < 本次结束 AND 已有结束 > 本次开始}，
